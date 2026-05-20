@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess NSD — Your Personal Chess Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#070b14; --bg2:#0d1626; --bg3:#12202e;
+  --gold:#FFB800; --gold2:#FFA000;
+  --green:#00E5A0; --red:#FF3860; --blue:#4D8AF0;
+  --text:#E8EAF0; --text2:#8899AA;
+  --border:rgba(255,184,0,0.15);
+  --card:rgba(13,22,38,0.85);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-conic-gradient(rgba(255,184,0,0.025) 0% 25%,transparent 0% 50%);background-size:64px 64px;pointer-events:none;z-index:0}
+
+/* LANDING */
+#landing{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;background:var(--bg)}
+.lglow{position:absolute;width:700px;height:700px;background:radial-gradient(circle,rgba(255,184,0,0.07) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ltitle{font-family:'Bebas Neue',sans-serif;font-size:5.5rem;letter-spacing:.12em;color:var(--gold);text-shadow:0 0 60px rgba(255,184,0,0.35);line-height:1;text-align:center}
+.lsub{font-size:.95rem;color:var(--text2);letter-spacing:.35em;text-transform:uppercase;margin:.5rem 0 2.5rem;text-align:center}
+.lpiece{font-size:7rem;line-height:1;margin-bottom:.75rem;filter:drop-shadow(0 0 30px rgba(255,184,0,0.5));animation:float 3.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+.igroup{display:flex;gap:.75rem;width:100%;max-width:430px}
+.uinput{flex:1;padding:.9rem 1.4rem;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:600;outline:none;transition:border-color .3s,box-shadow .3s}
+.uinput:focus{border-color:var(--gold);box-shadow:0 0 25px rgba(255,184,0,0.1)}
+.uinput::placeholder{color:var(--text2)}
+.btngo{padding:.9rem 2rem;background:var(--gold);color:#000;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.1em;cursor:pointer;transition:all .25s;white-space:nowrap}
+.btngo:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,184,0,0.25)}
+.lnote{margin-top:1.5rem;color:var(--text2);font-size:.85rem;text-align:center;line-height:1.8}
+.lfeats{display:flex;gap:1.5rem;margin-top:2rem;flex-wrap:wrap;justify-content:center}
+.lfeat{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--text2);letter-spacing:.05em}
+.lfeat span{color:var(--gold)}
+
+/* LOADING */
+#loading{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:90;background:var(--bg)}
+.lspinner{width:56px;height:56px;border:3px solid var(--bg3);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:1.5rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltxt{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.2em;color:var(--gold)}
+.lsub2{color:var(--text2);margin-top:.5rem;font-size:.9rem}
+
+/* DASHBOARD */
+#dashboard{display:none;min-height:100vh;position:relative;z-index:1}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;height:62px;background:rgba(7,11,20,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.5rem;gap:1.5rem;z-index:50}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--gold);letter-spacing:.1em;display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+.navtabs{display:flex;gap:.15rem;margin-left:.5rem}
+.ntab{padding:.45rem 1rem;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text2);font-family:'Rajdhani',sans-serif;font-size:.9rem;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:all .2s}
+.ntab:hover{color:var(--text);border-color:var(--border)}
+.ntab.active{color:var(--gold);border-color:rgba(255,184,0,.4);background:rgba(255,184,0,.05)}
+.ubadge{margin-left:auto;display:flex;align-items:center;gap:.6rem;padding:.35rem .9rem;background:var(--bg3);border:1px solid var(--border);border-radius:20px;flex-shrink:0}
+.uav{width:26px;height:26px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;font-size:.75rem;flex-shrink:0}
+.uname{font-weight:600;font-size:.85rem}
+.urat{color:var(--gold);font-weight:700;font-size:.85rem}
+
+/* MAIN */
+.main{padding:78px 1.5rem 3rem;max-width:1380px;margin:0 auto}
+.tsec{display:none}
+.tsec.active{display:block}
+
+/* SECTION HEADER */
+.shead{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.75rem}
+.stitle{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:.08em}
+.ssub{color:var(--text2);font-size:.85rem;margin-top:.15rem}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;backdrop-filter:blur(10px)}
+.ctitle{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.1em;color:var(--gold);margin-bottom:1rem;display:flex;align-items:center;gap:.4rem}
+
+/* STATS */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.9rem;margin-bottom:2rem}
+.scard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;text-align:center;transition:border-color .3s,transform .3s;cursor:default}
+.scard:hover{border-color:rgba(255,184,0,.35);transform:translateY(-3px)}
+.sicon{font-size:1.8rem;margin-bottom:.4rem}
+.sval{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;line-height:1;margin-bottom:.2rem}
+.slbl{color:var(--text2);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase}
+.scard.gold .sval{color:var(--gold)}
+.scard.green .sval{color:var(--green)}
+.scard.red .sval{color:var(--red)}
+.scard.blue .sval{color:var(--blue)}
+
+/* CHARTS */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:2rem}
+.ccrd{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.ccrd.fw{grid-column:1/-1}
+.chtitle{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.1em;color:var(--gold);margin-bottom:1rem}
+.chbox{position:relative;height:240px}
+.chbox.tall{height:280px}
+
+/* GAMES */
+.gfilters{display:flex;gap:.6rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.fbtn{padding:.35rem .9rem;background:var(--bg3);border:1px solid var(--border);border-radius:20px;color:var(--text2);font-family:'Rajdhani',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s}
+.fbtn:hover,.fbtn.active{color:var(--gold);border-color:rgba(255,184,0,.4);background:rgba(255,184,0,.05)}
+.glist{display:flex;flex-direction:column;gap:.6rem}
+.grow{display:grid;grid-template-columns:40px 1fr auto auto auto;align-items:center;gap:.9rem;padding:.9rem 1.25rem;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s}
+.grow:hover{border-color:rgba(255,184,0,.35);background:rgba(255,184,0,.02)}
+.rbadge{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0}
+.rw{background:rgba(0,229,160,.1);color:var(--green);border:1px solid rgba(0,229,160,.4)}
+.rl{background:rgba(255,56,96,.1);color:var(--red);border:1px solid rgba(255,56,96,.4)}
+.rd{background:rgba(255,184,0,.1);color:var(--gold);border:1px solid rgba(255,184,0,.4)}
+.gplayers{font-weight:600;font-size:.9rem}
+.gplayers em{color:var(--text2);font-style:normal;font-weight:400;font-size:.8rem}
+.gtc{font-size:.75rem;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.accbadge{padding:.2rem .65rem;border-radius:20px;font-size:.82rem;font-weight:700;white-space:nowrap}
+.ahi{background:rgba(0,229,160,.1);color:var(--green)}
+.ami{background:rgba(255,184,0,.1);color:var(--gold)}
+.alo{background:rgba(255,56,96,.1);color:var(--red)}
+.abtn{padding:.35rem .9rem;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text2);font-family:'Rajdhani',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.abtn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ANALYSIS */
+.alayout{display:grid;grid-template-columns:auto 1fr;gap:2rem;align-items:start}
+.bwrap{}
+.bfiles{display:flex;padding-left:22px;margin-bottom:3px}
+.flabel{width:56px;text-align:center;color:var(--text2);font-size:.68rem;font-weight:700;letter-spacing:.05em}
+.binner{display:flex;align-items:flex-start;gap:0}
+.branks{display:flex;flex-direction:column}
+.rlabel{height:56px;width:20px;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:.68rem;font-weight:700}
+.chessboard{display:grid;grid-template-columns:repeat(8,56px);grid-template-rows:repeat(8,56px);border:2px solid rgba(255,184,0,.2);border-radius:4px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,184,0,.08)}
+.sq{width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:2.1rem;line-height:1;user-select:none}
+.sq.lt{background:#C09A6A}
+.sq.dk{background:#7A5234}
+.pc-w{text-shadow:0 0 4px rgba(0,0,0,.9),-1px -1px 0 rgba(0,0,0,.8),1px -1px 0 rgba(0,0,0,.8),-1px 1px 0 rgba(0,0,0,.8),1px 1px 0 rgba(0,0,0,.8)}
+.pc-b{}
+.pinfo{margin-top:1rem;padding:.9rem 1.1rem;background:var(--bg3);border-radius:8px;border:1px solid var(--border)}
+.msec{display:flex;flex-direction:column;gap:.9rem}
+.qbar{display:flex;gap:.5rem;flex-wrap:wrap}
+.qbadge{display:flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:4px;font-size:.78rem;font-weight:700}
+.accbar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:.35rem}
+.accfill{height:100%;border-radius:3px;transition:width 1s ease}
+.mvgrid{display:grid;grid-template-columns:auto 1fr 1fr;gap:.15rem;max-height:370px;overflow-y:auto;padding-right:.3rem}
+.mvgrid::-webkit-scrollbar{width:3px}
+.mvgrid::-webkit-scrollbar-track{background:var(--bg3)}
+.mvgrid::-webkit-scrollbar-thumb{background:rgba(255,184,0,.2);border-radius:2px}
+.mnum{color:var(--text2);font-size:.72rem;padding:.3rem .4rem;display:flex;align-items:center}
+.mitem{padding:.3rem .5rem;font-weight:600;font-size:.88rem}
+.ann-b{color:#00BFFF}
+.ann-g{color:var(--green)}
+.ann-m{color:orange}
+.ann-bl{color:var(--red)}
+.ann-i{color:var(--blue)}
+.ann-d{color:var(--gold)}
+
+/* COACH */
+.csec{display:grid;grid-template-columns:280px 1fr;gap:2rem;align-items:start}
+.cav-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:2rem;text-align:center}
+.cav{font-size:4.5rem;margin-bottom:.75rem;filter:drop-shadow(0 0 20px rgba(255,184,0,.25));animation:float 3.5s ease-in-out infinite}
+.cname{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;color:var(--gold);letter-spacing:.1em}
+.ctitl{color:var(--text2);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.25rem}
+.cstat{display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.85rem}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.cctls{display:flex;flex-direction:column;gap:.6rem;margin-top:1.25rem}
+.bcch{padding:.7rem;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.4rem}
+.bcch:hover{background:rgba(255,184,0,.05);border-color:rgba(255,184,0,.4);color:var(--gold)}
+.bcch.pri{background:var(--gold);border-color:var(--gold);color:#000;font-size:.95rem}
+.bcch.pri:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 8px 25px rgba(255,184,0,.2);color:#000}
+.bcch:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.wave{display:none;align-items:center;justify-content:center;gap:3px;margin-top:1rem;height:30px}
+.wbar{width:3px;background:var(--gold);border-radius:2px;animation:wv .8s ease-in-out infinite}
+.wbar:nth-child(1){height:6px;animation-delay:0s}
+.wbar:nth-child(2){height:14px;animation-delay:.1s}
+.wbar:nth-child(3){height:22px;animation-delay:.2s}
+.wbar:nth-child(4){height:18px;animation-delay:.3s}
+.wbar:nth-child(5){height:26px;animation-delay:.4s}
+.wbar:nth-child(6){height:18px;animation-delay:.5s}
+.wbar:nth-child(7){height:10px;animation-delay:.6s}
+.wbar:nth-child(8){height:6px;animation-delay:.7s}
+@keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+.wave.on{display:flex}
+.cmain{display:flex;flex-direction:column;gap:1rem}
+.ctcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;min-height:280px}
+.tips-list{list-style:none;display:flex;flex-direction:column;gap:.9rem}
+.tip-item{display:flex;gap:.9rem;padding:.9rem 1rem;background:var(--bg3);border-radius:8px;border-left:3px solid var(--gold);animation:slidein .35s ease forwards;opacity:0}
+@keyframes slidein{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+.tnum{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--gold);line-height:1;flex-shrink:0;min-width:24px}
+.ttxt{line-height:1.65;font-size:.92rem}
+.thinking{display:flex;align-items:center;gap:.75rem;color:var(--text2);padding:1rem 0}
+.tdots span{display:inline-block;width:5px;height:5px;background:var(--gold);border-radius:50%;animation:blink 1.4s ease-in-out infinite;margin:0 2px}
+.tdots span:nth-child(2){animation-delay:.2s}
+.tdots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:0;transform:scale(.7)}40%{opacity:1;transform:scale(1)}}
+
+/* TOAST */
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:.9rem 1.4rem;background:rgba(255,56,96,.08);border:1px solid var(--red);border-radius:8px;color:var(--red);font-weight:600;z-index:300;display:none;font-size:.9rem;max-width:360px;animation:slidein .3s ease}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:3.5rem 2rem;color:var(--text2)}
+.emicon{font-size:3.5rem;margin-bottom:.75rem}
+
+/* BUTTONS */
+.btnpri{padding:.7rem 1.5rem;background:var(--gold);color:#000;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.08em;cursor:pointer;transition:all .25s}
+.btnpri:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,184,0,.2)}
+
+/* MISC */
+.flex{display:flex} .gap8{gap:.5rem} .gap12{gap:.75rem} .gap16{gap:1rem}
+.flex-wrap{flex-wrap:wrap} .items-center{align-items:center}
+.mt8{margin-top:.5rem} .mt12{margin-top:.75rem} .mt16{margin-top:1rem}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .cgrid{grid-template-columns:1fr}
+  .alayout{grid-template-columns:1fr}
+  .csec{grid-template-columns:1fr}
+  .ccrd.fw{grid-column:1}
+}
+
+/* ── MOBILE ── */
+@media(max-width:650px){
+  /* Landing */
+  .ltitle{font-size:2.8rem}
+  .lpiece{font-size:4.5rem}
+  .lsub{font-size:.75rem;letter-spacing:.18em}
+  .igroup{flex-direction:column;padding:0 1.2rem;max-width:100%}
+  .btngo{width:100%;padding:.85rem}
+  .lfeats{gap:.9rem}
+  .lfeat{font-size:.75rem}
+  .lnote{font-size:.75rem;padding:0 1rem}
+
+  /* Top bar */
+  .topbar{padding:0 .9rem;height:56px}
+  .logo{font-size:1.2rem}
+  .navtabs{display:none}
+  .uname{display:none}
+  .ubadge{padding:.3rem .6rem}
+
+  /* Bottom nav for mobile */
+  #botnav{display:flex}
+
+  /* Main padding — leave room for bottom nav */
+  .main{padding:68px .9rem 80px;max-width:100%}
+
+  /* Stat grid */
+  .sgrid{grid-template-columns:repeat(2,1fr);gap:.6rem}
+  .scard{padding:.9rem .5rem}
+  .sval{font-size:1.9rem}
+  .slbl{font-size:.65rem}
+  .sicon{font-size:1.4rem}
+
+  /* Charts */
+  .cgrid{gap:.8rem}
+  .chbox{height:200px}
+  .chbox.tall{height:220px}
+  .ccrd{padding:1rem}
+  .chtitle{font-size:.9rem;margin-bottom:.6rem}
+
+  /* Games list */
+  .gfilters{gap:.4rem}
+  .fbtn{font-size:.72rem;padding:.28rem .65rem}
+  .grow{grid-template-columns:34px 1fr auto;gap:.5rem;padding:.7rem .8rem}
+  .grow > div:nth-child(4){display:none}  /* hide accuracy on mobile */
+  .gplayers{font-size:.82rem}
+  .abtn{font-size:.75rem;padding:.25rem .55rem}
+
+  /* Analysis board — scale to fit screen */
+  .chessboard{grid-template-columns:repeat(8,38px)!important;grid-template-rows:repeat(8,38px)!important}
+  .sq{width:38px!important;height:38px!important;font-size:1.4rem!important}
+  .flabel{width:38px}
+  .rlabel{height:38px!important;width:16px}
+  .bfiles{padding-left:16px}
+
+  /* Coach */
+  .csec{gap:1rem}
+  .cav-card{padding:1.25rem}
+  .cav{font-size:3rem}
+  .cname{font-size:1.4rem}
+  .ctcard{min-height:200px;padding:1rem}
+  .tip-item{padding:.7rem .8rem;gap:.6rem}
+  .ttxt{font-size:.85rem}
+
+  /* Section heading */
+  .stitle{font-size:1.5rem}
+}
+
+.sep{height:1px;background:var(--border);margin:1rem 0}
+
+/* BOTTOM NAV */
+#botnav{display:none}
+.bntab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border:none;color:var(--text2);font-family:'Rajdhani',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.04em;cursor:pointer;padding:.5rem 0;transition:color .2s}
+.bntab span{display:block;text-transform:uppercase}
+.bntab.active{color:var(--gold)}
+.bntab:first-child{font-size:1.2rem}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav id="botnav" style="display:none;position:fixed;bottom:0;left:0;right:0;height:62px;background:rgba(7,11,20,.98);border-top:1px solid rgba(255,184,0,0.15);z-index:50;align-items:stretch;">
+  <button class="bntab active" onclick="tab('overview',this)" data-tab="overview">📊<span>Overview</span></button>
+  <button class="bntab" onclick="tab('games',this)" data-tab="games">🎮<span>Games</span></button>
+  <button class="bntab" onclick="tab('weak',this)" data-tab="weak">⚠️<span>Weak</span></button>
+  <button class="bntab" onclick="tab('coach',this)" data-tab="coach">🎯<span>Coach</span></button>
+</nav>
+
+<!-- LANDING -->
+<div id="landing">
+  <div class="lglow"></div>
+  <div class="lpiece">♟</div>
+  <div class="ltitle">Chess NSD</div>
+  <div class="lsub">Your Personal Chess Intelligence Platform</div>
+  <div class="igroup">
+    <input id="uinp" class="uinput" type="text" placeholder="Enter Chess.com username..." autocomplete="off" spellcheck="false">
+    <button class="btngo" onclick="go()">ANALYSE</button>
+  </div>
+  <div class="lnote">Fetches your games directly from Chess.com · Powered by Claude AI Coach</div>
+  <div class="lfeats">
+    <div class="lfeat"><span>♛</span> Move-by-move review</div>
+    <div class="lfeat"><span>📊</span> Accuracy & rating charts</div>
+    <div class="lfeat"><span>🎯</span> AI coaching with voice</div>
+    <div class="lfeat"><span>🔄</span> Opening analysis</div>
+  </div>
+  <div id="mobilehint" style="display:none;margin-top:1.5rem;padding:.9rem 1.2rem;background:rgba(255,184,0,.06);border:1px solid rgba(255,184,0,.25);border-radius:10px;max-width:400px;font-size:.8rem;color:var(--text2);line-height:1.7;text-align:left">
+    <div style="color:var(--gold);font-weight:700;margin-bottom:.4rem">📱 Mobile User?</div>
+    Open this file in <strong style="color:var(--text)">Chrome browser</strong> on your phone.<br>
+    Tap ⋮ menu → <em>Share</em> → <em>Open in Chrome</em><br>
+    Or paste the file path in Chrome's address bar.
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="lspinner"></div>
+  <div class="ltxt">Chess NSD</div>
+  <div class="lsub2" id="lstatus">Connecting to Chess.com...</div>
+  <div style="margin-top:1.5rem;width:220px;height:4px;background:#12202e;border-radius:2px;overflow:hidden">
+    <div id="lprog" style="height:100%;background:var(--gold);border-radius:2px;width:10%;transition:width .4s ease"></div>
+  </div>
+  <div style="margin-top:1rem;color:#445566;font-size:.78rem;max-width:280px;text-align:center;line-height:1.6">Trying multiple servers simultaneously...<br>Usually connects in 3–8 seconds ⚡</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="logo">♟ Chess NSD</div>
+    <div class="navtabs">
+      <button class="ntab active" onclick="tab('overview',this)">📊 Overview</button>
+      <button class="ntab" onclick="tab('games',this)">🎮 My Games</button>
+      <button class="ntab" onclick="tab('analysis',this)">♟ Analysis</button>
+      <button class="ntab" onclick="tab('weak',this)">⚠️ Weak Points</button>
+      <button class="ntab" onclick="tab('coach',this)">🎯 AI Coach</button>
+    </div>
+    <div class="ubadge">
+      <div class="uav" id="uav">?</div>
+      <div>
+        <div class="uname" id="uname">—</div>
+        <div class="urat" id="urat">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- OVERVIEW -->
+    <div class="tsec active" id="tab-overview">
+      <div class="shead">
+        <div>
+          <div class="stitle">Performance Overview</div>
+          <div class="ssub" id="ovsub">Loading...</div>
+        </div>
+        <button class="btnpri" onclick="tab('coach',document.querySelectorAll('.ntab')[3])">🎯 Get AI Tips</button>
+      </div>
+      <div class="sgrid" id="sgrid"></div>
+      <div class="cgrid">
+        <div class="ccrd">
+          <div class="chtitle">🥧 Win / Loss / Draw</div>
+          <div class="chbox"><canvas id="pieC"></canvas></div>
+        </div>
+        <div class="ccrd">
+          <div class="chtitle">📊 Accuracy by Time Control</div>
+          <div class="chbox"><canvas id="barC"></canvas></div>
+        </div>
+        <div class="ccrd fw">
+          <div class="chtitle">📈 Rating Progression — Last 30 Games</div>
+          <div class="chbox"><canvas id="lineC"></canvas></div>
+        </div>
+        <div class="ccrd fw">
+          <div class="chtitle">🔄 Opening Performance — Top 8 Openings</div>
+          <div class="chbox tall"><canvas id="openC"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAMES -->
+    <div class="tsec" id="tab-games">
+      <div class="shead">
+        <div>
+          <div class="stitle">My Games</div>
+          <div class="ssub" id="gsub">Recent matches</div>
+        </div>
+      </div>
+      <div class="gfilters">
+        <button class="fbtn active" onclick="fg('all',this)">All Games</button>
+        <button class="fbtn" onclick="fg('win',this)">Wins ✅</button>
+        <button class="fbtn" onclick="fg('loss',this)">Losses ❌</button>
+        <button class="fbtn" onclick="fg('draw',this)">Draws 🤝</button>
+        <button class="fbtn" onclick="fg('timwin',this)">⏱ Won on Time</button>
+        <button class="fbtn" onclick="fg('timloss',this)">⏱ Lost on Time</button>
+        <button class="fbtn" onclick="fg('bullet',this)">Bullet ⚡</button>
+        <button class="fbtn" onclick="fg('blitz',this)">Blitz 🔥</button>
+        <button class="fbtn" onclick="fg('rapid',this)">Rapid ⏱</button>
+      </div>
+      <div class="glist" id="glist"></div>
+    </div>
+
+    <!-- ANALYSIS -->
+    <div class="tsec" id="tab-analysis">
+      <div class="shead">
+        <div>
+          <div class="stitle">Game Analysis</div>
+          <div class="ssub">Detailed board & move breakdown</div>
+        </div>
+      </div>
+      <div id="ancon">
+        <div class="empty"><div class="emicon">♟</div><div>Select a game from <strong style="color:var(--gold)">My Games</strong> to analyse it here</div></div>
+      </div>
+    </div>
+
+    <!-- WEAKNESS -->
+    <div class="tsec" id="tab-weak">
+      <div class="shead">
+        <div>
+          <div class="stitle">Weak Points Analysis</div>
+          <div class="ssub">Opening · Middlegame · Endgame breakdown</div>
+        </div>
+      </div>
+      <!-- phase bars -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-bottom:1.5rem" id="phasecards"></div>
+      <!-- weakness detail -->
+      <div class="card" id="weakdetail">
+        <div class="ctitle">📋 Detailed Weakness Report</div>
+        <div id="weakbody" style="color:var(--text2);text-align:center;padding:2rem">Loading your weakness analysis...</div>
+      </div>
+      <!-- opening table -->
+      <div class="card" style="margin-top:1rem">
+        <div class="ctitle">♟ Opening Win Rates</div>
+        <div id="opentable" style="overflow-x:auto"></div>
+      </div>
+    </div>
+
+    <!-- COACH -->
+    <div class="tsec" id="tab-coach">
+      <div class="shead">
+        <div>
+          <div class="stitle">AI Chess Coach</div>
+          <div class="ssub">Personalised improvement tips — powered by Claude</div>
+        </div>
+      </div>
+      <div class="csec">
+        <div class="cav-card">
+          <div class="cav">🎯</div>
+          <div class="cname">Coach Magnus</div>
+          <div class="ctitl">AI Chess Grandmaster</div>
+          <div class="cstat"><div class="sdot"></div><span>Ready to coach</span></div>
+          <div class="cctls">
+            <button class="bcch pri" id="coachBtn" onclick="getCoach()">🎯 Analyse My Games</button>
+            <button class="bcch" id="speakBtn" onclick="speak()" style="display:none">🔊 Read Aloud</button>
+            <button class="bcch" id="stopBtn" onclick="stopSpeak()" style="display:none">⏹ Stop Speaking</button>
+          </div>
+          <div class="wave" id="wave">
+            <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+            <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+          </div>
+        </div>
+        <div class="cmain">
+          <div class="ctcard" id="ctcard">
+            <div style="color:var(--text2);text-align:center;padding:3rem 0;line-height:1.8;">
+              Click <strong style="color:var(--gold)">Analyse My Games</strong> above.<br>
+              Coach Magnus will review your stats and give you<br>
+              <strong style="color:var(--text)">5 brutal, actionable improvement strategies.</strong>
+            </div>
+          </div>
+          <div class="card" id="stratCard" style="display:none">
+            <div class="ctitle">🧠 Study Strategies & Tricks</div>
+            <div id="stratContent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── GLOBALS ───────────────────────────────────────────────────────────
+let games=[], user='', coachText='', pieI, barI, lineI, openI;
+
+// ─── CORS-SAFE PARALLEL FETCH ───────────────────────────────────────────
+// Fires ALL proxies simultaneously. First one to succeed wins.
+// This is 5-10x faster than trying them one by one.
+function tryProxy(url, makeUrl, ms=13000){
+  return new Promise((res,rej)=>{
+    const ctrl=new AbortController();
+    const tid=setTimeout(()=>{ctrl.abort();rej(new Error('timeout'));},ms);
+    fetch(makeUrl(url),{signal:ctrl.signal})
+      .then(async r=>{
+        clearTimeout(tid);
+        if(!r.ok){rej(new Error('HTTP '+r.status));return;}
+        const txt=await r.text();
+        if(!txt||txt.length<2){rej(new Error('empty'));return;}
+        try{
+          // handle allorigins wrapper {"contents":"...","status":{...}}
+          const j=JSON.parse(txt);
+          if(j&&j.contents&&typeof j.contents==='string'){
+            try{res(JSON.parse(j.contents));return;}catch{}
+          }
+          res(j);
+        }catch{rej(new Error('bad json'));}
+      })
+      .catch(e=>{clearTimeout(tid);rej(e);});
+  });
+}
+async function cfetch(url){
+  const proxies=[
+    u=>`https://corsproxy.io/?${encodeURIComponent(u)}`,
+    u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`,
+    u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+    u=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
+    u=>`https://thingproxy.freeboard.io/fetch/${u}`,
+    u=>u
+  ];
+  try{
+    const json=await Promise.any(proxies.map(p=>tryProxy(url,p)));
+    return{ok:true,json:()=>Promise.resolve(json)};
+  }catch{
+    throw new Error('All proxies failed. Make sure you have a working internet connection, then try again. If this keeps happening, try opening in Chrome browser.');
+  }
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',4500)};
+const setLS=m=>$('lstatus').textContent=m;
+const tc2label=t=>{const s=parseInt(t);if(isNaN(s))return t;if(s<180)return'Bullet';if(s<600)return'Blitz';if(s<1800)return'Rapid';return'Classical'};
+const timeago=ts=>{const d=Math.floor((Date.now()-ts*1e3)/86400000);if(d<1)return'Today';if(d<2)return'Yesterday';if(d<7)return d+'d ago';if(d<30)return Math.floor(d/7)+'w ago';return Math.floor(d/30)+'mo ago'};
+const accClass=a=>a>=85?'ahi':a>=62?'ami':'alo';
+const resOf=g=>{const isW=g.white.username.toLowerCase()===user;const r=(isW?g.white:g.black).result;if(r==='win')return'win';if(['checkmated','timeout','resigned','abandoned','lose'].includes(r))return'loss';return'draw'};
+const endReason=g=>{
+  const isW=g.white.username.toLowerCase()===user;
+  const myR=(isW?g.white:g.black).result;
+  const opR=(isW?g.black:g.white).result;
+  if(myR==='win'&&opR==='timeout')return'⏱ Win on Time';
+  if(myR==='win'&&opR==='resigned')return'🏳 Win by Resign';
+  if(myR==='win'&&opR==='checkmated')return'♟ Win by Checkmate';
+  if(myR==='win'&&opR==='abandoned')return'🚪 Win by Abandon';
+  if(myR==='timeout')return'⏱ Loss on Time';
+  if(myR==='resigned')return'🏳 Resigned';
+  if(myR==='checkmated')return'♟ Checkmated';
+  if(myR==='stalemate'||opR==='stalemate')return'🤝 Stalemate';
+  if(myR==='agreed')return'🤝 Draw Agreed';
+  if(myR==='repetition'||opR==='repetition')return'🔄 Repetition';
+  if(myR==='insufficient')return'🤝 Insufficient';
+  return'—';
+};
+const myAcc=g=>{if(!g.accuracies)return null;const isW=g.white.username.toLowerCase()===user;return isW?g.accuracies.white:g.accuracies.black};
+const oppAcc=g=>{if(!g.accuracies)return null;const isW=g.white.username.toLowerCase()===user;return isW?g.accuracies.black:g.accuracies.white};
+const myRating=g=>{const isW=g.white.username.toLowerCase()===user;return isW?g.white.rating:g.black.rating};
+const opp=g=>{const isW=g.white.username.toLowerCase()===user;return isW?g.black:g.white};
+
+// ─── PGN PARSER ─────────────────────────────────────────────────────────
+function pgnHeaders(pgn){
+  const h={};let m;const re=/\[(\w+)\s+"([^"]*)"\]/g;
+  while((m=re.exec(pgn))!==null)h[m[1]]=m[2];return h;
+}
+function pgnMoves(pgn){
+  let t=pgn.replace(/\[.*?\]\s*/gs,'').trim();
+  t=t.replace(/\{[^}]*\}/g,'').replace(/\([^)]*\)/g,'');
+  t=t.replace(/\d+\.\.\./g,'').replace(/\d+\./g,' ');
+  t=t.replace(/1-0|0-1|1\/2-1\/2|\*/g,'').trim();
+  const raw=t.split(/\s+/).filter(x=>x);
+  return raw.map(m=>{
+    const annM=m.match(/[!?]+/);
+    const ann=annM?annM[0]:'';
+    const san=m.replace(/[!?+#]/g,'').replace(/[^a-zA-Z0-9\-=]/g,'');
+    return{san,ann};
+  }).filter(m=>m.san.length>=2&&/^[a-hKQRBNO]/.test(m.san));
+}
+
+// ─── FEN + BOARD ────────────────────────────────────────────────────────
+const PU={'K':'♔','Q':'♕','R':'♖','B':'♗','N':'♘','P':'♙','k':'♚','q':'♛','r':'♜','b':'♝','n':'♞','p':'♟'};
+function parseFEN(fen){
+  const b=Array.from({length:8},()=>Array(8).fill(''));
+  fen.split(' ')[0].split('/').forEach((rank,r)=>{let f=0;for(const c of rank){if(isNaN(c)){b[r][f++]=c}else{f+=+c}}});
+  return b;
+}
+function renderBoard(fen){
+  const b=parseFEN(fen||'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+  return b.map((row,r)=>row.map((p,f)=>{
+    const lt=(r+f)%2===0;const isW=p&&p===p.toUpperCase();
+    return`<div class="sq ${lt?'lt':'dk'}"><span class="${p?(isW?'pc-w':'pc-b'):''}">${p?PU[p]||'':''}</span></div>`;
+  }).join('')).join('');
+}
+
+// ─── TAB SWITCHING ───────────────────────────────────────────────────────
+function tab(id,btn){
+  document.querySelectorAll('.tsec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.bntab').forEach(b=>b.classList.remove('active'));
+  $('tab-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+  // sync bottom nav
+  const bn=document.querySelector(`.bntab[data-tab="${id}"]`);
+  if(bn)bn.classList.add('active');
+}
+
+// ─── LOAD DATA ──────────────────────────────────────────────────────────
+async function go(){
+  const v=$('uinp').value.trim();
+  if(!v){toast('Enter a Chess.com username');return;}
+  user=v.toLowerCase();
+  $('landing').style.display='none';
+  $('loading').style.display='flex';
+  try{
+    setLS('🔍 Finding your Chess.com profile...');$('lprog').style.width='20%';
+    const pr=await cfetch(`https://api.chess.com/pub/player/${user}`);
+    if(!pr||!pr.ok)throw new Error('Player "'+user+'" not found. Check spelling.');
+    const profile=await pr.json();
+
+    setLS('📦 Fetching your game archive...');$('lprog').style.width='40%';
+    const ar=await cfetch(`https://api.chess.com/pub/player/${user}/games/archives`);
+    const arData=await ar.json();
+    if(!arData.archives?.length)throw new Error('No games found for this user.');
+
+    const recent=arData.archives.slice(-1);
+    games=[];
+    for(let i=0;i<recent.length;i++){
+      setLS(`⚡ Loading games — almost done!`);$('lprog').style.width='65%';
+      const gr=await cfetch(recent[i]);
+      const gd=await gr.json();
+      if(gd.games)games.push(...gd.games);
+    }
+    games=games.filter(g=>g.rules==='chess'&&g.rated).sort((a,b)=>b.end_time-a.end_time);
+    if(!games.length)throw new Error('No rated games found in recent months.');
+
+    setLS('📊 Loading your rating stats...');$('lprog').style.width='80%';
+    const stR=await cfetch(`https://api.chess.com/pub/player/${user}/stats`);
+    const stats=await stR.json();
+
+    setLS('🏰 Building your Chess NSD...');
+    
+    buildDash(profile,stats);
+    renderGames();
+    buildWeakness();
+    $('loading').style.display='none';
+    $('dashboard').style.display='block';
+  }catch(e){
+    $('loading').style.display='none';
+    $('landing').style.display='flex';
+    $('lprog').style.width='0%';
+    // show mobile hint
+    if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){
+      $('mobilehint').style.display='block';
+    }
+    toast('❌ '+e.message);
+  }
+}
+
+// ─── BUILD DASHBOARD ────────────────────────────────────────────────────
+function buildDash(profile,stats){
+  $('uav').textContent=user[0].toUpperCase();
+  $('uname').textContent=user;
+  const tcs=['chess_rapid','chess_blitz','chess_bullet'];
+  let best=0;
+  tcs.forEach(t=>{if(stats[t]?.last?.rating)best=Math.max(best,stats[t].last.rating)});
+  $('urat').textContent=best?'⭐ '+best:'';
+
+  let W=0,L=0,D=0,accT=0,accN=0;
+  games.forEach(g=>{
+    const r=resOf(g);if(r==='win')W++;else if(r==='loss')L++;else D++;
+    const a=myAcc(g);if(a){accT+=a;accN++;}
+  });
+  const T=games.length,avgA=accN?(accT/accN).toFixed(1):'N/A',wr=((W/T)*100).toFixed(0);
+  $('ovsub').textContent=`${T} rated games analysed from last month`;
+  $('gsub').textContent=`${T} recent matches · ${W}W ${L}L ${D}D`;
+
+  let TW=0,TL=0;
+  games.forEach(g=>{
+    const isW2=g.white.username.toLowerCase()===user;
+    const myR2=(isW2?g.white:g.black).result;
+    const opR2=(isW2?g.black:g.white).result;
+    if(myR2==='win'&&opR2==='timeout')TW++;
+    if(myR2==='timeout')TL++;
+  });
+  $('sgrid').innerHTML=[
+    ['gold','🎮',T,'Total Games'],['green','✅',W,'Wins'],['red','❌',L,'Losses'],['blue','🤝',D,'Draws'],
+    ['gold','🎯',wr+'%','Win Rate'],
+    [avgA>=85?'green':avgA>=62?'gold':'red','🧠',avgA+'%','Avg Accuracy'],
+    ['green','⏱',TW,'Won on Time'],['red','⏱',TL,'Lost on Time']
+  ].map(([c,i,v,l])=>`<div class="scard ${c}"><div class="sicon">${i}</div><div class="sval">${v}</div><div class="slbl">${l}</div></div>`).join('');
+
+  drawCharts(W,L,D);
+}
+
+// ─── CHARTS ─────────────────────────────────────────────────────────────
+Chart.defaults.color='#8899AA';Chart.defaults.borderColor='rgba(255,184,0,0.08)';Chart.defaults.font.family='Rajdhani';
+const tip={backgroundColor:'#0d1626',borderColor:'rgba(255,184,0,0.3)',borderWidth:1,titleColor:'#E8EAF0',bodyColor:'#8899AA'};
+
+function drawCharts(W,L,D){
+  // PIE
+  if(pieI)pieI.destroy();
+  pieI=new Chart($('pieC'),{type:'doughnut',data:{labels:['Wins','Losses','Draws'],datasets:[{data:[W,L,D],backgroundColor:['rgba(0,229,160,.75)','rgba(255,56,96,.75)','rgba(255,184,0,.75)'],borderColor:['#00E5A0','#FF3860','#FFB800'],borderWidth:2,hoverOffset:10}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8899AA',padding:14,font:{family:'Rajdhani',size:12,weight:'600'}}},tooltip:tip},cutout:'62%'}});
+
+  // BAR - accuracy by time control
+  const tcA={},tcN={};
+  games.forEach(g=>{const t=tc2label(g.time_control),a=myAcc(g);if(a){tcA[t]=(tcA[t]||0)+a;tcN[t]=(tcN[t]||0)+1;}});
+  const tls=Object.keys(tcA),tds=tls.map(t=>(tcA[t]/tcN[t]).toFixed(1));
+  if(barI)barI.destroy();
+  barI=new Chart($('barC'),{type:'bar',data:{labels:tls,datasets:[{label:'Avg Accuracy %',data:tds,backgroundColor:tds.map(v=>v>=85?'rgba(0,229,160,.7)':v>=62?'rgba(255,184,0,.7)':'rgba(255,56,96,.7)'),borderColor:tds.map(v=>v>=85?'#00E5A0':v>=62?'#FFB800':'#FF3860'),borderWidth:2,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tip},scales:{y:{min:0,max:100,grid:{color:'rgba(255,184,0,0.05)'},ticks:{color:'#8899AA'}},x:{grid:{display:false},ticks:{color:'#8899AA'}}}}});
+
+  // LINE - rating
+  const rg=games.slice(0,30).reverse();
+  if(lineI)lineI.destroy();
+  lineI=new Chart($('lineC'),{type:'line',data:{labels:rg.map((_,i)=>'#'+(i+1)),datasets:[{label:'Rating',data:rg.map(g=>myRating(g)),borderColor:'#FFB800',backgroundColor:'rgba(255,184,0,0.06)',pointBackgroundColor:'#FFB800',pointRadius:4,pointHoverRadius:7,borderWidth:2.5,tension:.4,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tip},scales:{y:{grid:{color:'rgba(255,184,0,0.05)'},ticks:{color:'#8899AA'}},x:{grid:{display:false},ticks:{color:'#8899AA',maxTicksLimit:10}}}}});
+
+  // OPENINGS
+  const op={},ow={};
+  games.forEach(g=>{
+    const h=pgnHeaders(g.pgn),o=(h.Opening||h.ECO||'Unknown').split(':')[0].trim().substring(0,26);
+    op[o]=(op[o]||0)+1;ow[o]=(ow[o]||0)+(resOf(g)==='win'?1:0);
+  });
+  const sorted=Object.entries(op).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if(openI)openI.destroy();
+  openI=new Chart($('openC'),{type:'bar',data:{labels:sorted.map(([k])=>k),datasets:[{label:'Games Played',data:sorted.map(([,v])=>v),backgroundColor:'rgba(77,138,240,.7)',borderColor:'#4D8AF0',borderWidth:2,borderRadius:4},{label:'Wins',data:sorted.map(([k])=>ow[k]||0),backgroundColor:'rgba(0,229,160,.7)',borderColor:'#00E5A0',borderWidth:2,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{color:'#8899AA',font:{family:'Rajdhani',size:12}}},tooltip:tip},scales:{y:{grid:{color:'rgba(255,184,0,0.05)'},ticks:{color:'#8899AA'}},x:{grid:{display:false},ticks:{color:'#8899AA',font:{size:11}}}}}});
+}
+
+// ─── GAMES LIST ──────────────────────────────────────────────────────────
+function renderGames(filter='all'){
+  const filtered=games.filter(g=>{
+    const r=resOf(g);const t=tc2label(g.time_control).toLowerCase();
+    const isW=g.white.username.toLowerCase()===user;
+    const myR=(isW?g.white:g.black).result;
+    const opR=(isW?g.black:g.white).result;
+    if(filter==='win')return r==='win';
+    if(filter==='loss')return r==='loss';
+    if(filter==='draw')return r==='draw';
+    if(filter==='timwin')return myR==='win'&&opR==='timeout';
+    if(filter==='timloss')return myR==='timeout';
+    if(filter==='bullet')return t==='bullet';
+    if(filter==='blitz')return t==='blitz';
+    if(filter==='rapid')return t==='rapid';
+    return true;
+  });
+  if(!filtered.length){$('glist').innerHTML='<div class="empty"><div class="emicon">🔍</div><div>No games match this filter</div></div>';return;}
+  $('glist').innerHTML=filtered.slice(0,60).map(g=>{
+    const r=resOf(g),isW=r==='win',isL=r==='loss';
+    const a=myAcc(g);const op2=opp(g);const h=pgnHeaders(g.pgn);
+    const opening=(h.Opening||h.ECO||'?').split(':')[0].trim().substring(0,32);
+    const idx=games.indexOf(g);
+    const er=endReason(g);
+    const isTime=er.includes('Time');
+    return`<div class="grow" onclick="analyzeGame(${idx})">
+      <div class="rbadge ${isW?'rw':isL?'rl':'rd'}">${isW?'W':isL?'L':'D'}</div>
+      <div>
+        <div class="gplayers">vs ${op2.username} <em>(${op2.rating})</em></div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.2rem;align-items:center">
+          <span style="font-size:.75rem;color:${isTime?'#FFB800':'var(--text2)'};font-weight:${isTime?'700':'400'}">${er}</span>
+          <span style="color:var(--text2);font-size:.75rem">${opening.substring(0,28)} · ${timeago(g.end_time)}</span>
+        </div>
+      </div>
+      <div class="gtc">${tc2label(g.time_control)}</div>
+      <div>${a?`<div class="accbadge ${accClass(a)}">${a.toFixed(1)}%</div>`:'<div style="color:var(--text2);font-size:.75rem">—</div>'}</div>
+      <button class="abtn" onclick="event.stopPropagation();analyzeGame(${idx})">🔍</button>
+    </div>`;
+  }).join('');
+}
+function fg(f,b){document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderGames(f)}
+
+// ─── WEAKNESS ANALYSIS ───────────────────────────────────────────────────
+function buildWeakness(){
+  if(!games.length)return;
+
+  // Phase heuristic: opening=moves 1-10, middlegame=11-25, endgame=26+
+  // We'll use accuracy if available, else result-based scoring
+  let opW=0,opL=0,opD=0,mgW=0,mgL=0,mgD=0,egW=0,egL=0,egD=0;
+  let opAT=0,opAN=0,mgAT=0,mgAN=0,egAT=0,egAN=0;
+  const openStats={};
+
+  games.forEach(g=>{
+    const r=resOf(g);
+    const mv=pgnMoves(g.pgn);
+    const total=mv.length/2; // approx plies/2 = moves
+    const h=pgnHeaders(g.pgn);
+    const opening=(h.Opening||h.ECO||'Unknown').split(':')[0].trim().substring(0,30);
+
+    // opening stats
+    if(!openStats[opening])openStats[opening]={w:0,l:0,d:0};
+    if(r==='win')openStats[opening].w++;
+    else if(r==='loss')openStats[opening].l++;
+    else openStats[opening].d++;
+
+    // phase win/loss
+    if(r==='win'){opW++;if(total>10)mgW++;if(total>25)egW++;}
+    else if(r==='loss'){opL++;if(total>10)mgL++;if(total>25)egL++;}
+    else{opD++;if(total>10)mgD++;if(total>25)egD++;}
+
+    // blunders by phase (use annotation counts from moves)
+    // Opening blunders = ?? in first 10 moves
+    const myColor=g.white.username.toLowerCase()===user?'white':'black';
+    mv.forEach((m,i)=>{
+      const moveNum=Math.floor(i/2)+1;
+      const isMyMove=myColor==='white'?(i%2===0):(i%2===1);
+      if(!isMyMove)return;
+      if(m.ann.includes('??')||m.ann==='?'){
+        if(moveNum<=10)opAN++;
+        else if(moveNum<=25)mgAN++;
+        else egAN++;
+      }
+      if(m.ann.includes('!!')|| m.ann==='!'){
+        if(moveNum<=10)opAT++;
+        else if(moveNum<=25)mgAT++;
+        else egAT++;
+      }
+    });
+  });
+
+  const T=games.length;
+  const pct=(w,l,d)=>T?(((w/(w+l+d||1))*100).toFixed(0)):0;
+
+  const phases=[
+    {name:'Opening',emoji:'♟',desc:'Moves 1–10',w:opW,l:opL,d:opD,blunders:opAN,brilliants:opAT,
+     tip:opL>opW?'You struggle in the opening. Study 2-3 main openings deeply instead of playing random moves.':
+     opW>opL?'Your opening play is solid! Keep it up.':'Your opening is average — learn key opening principles.'},
+    {name:'Middlegame',emoji:'⚔️',desc:'Moves 11–25',w:mgW,l:mgL,d:mgD,blunders:mgAN,brilliants:mgAT,
+     tip:mgL>mgW?'The middlegame is your biggest weakness. Practice tactical puzzles daily.':
+     mgW>mgL?'Strong middlegame player! Work on converting advantages.':'Focus on piece coordination and tactics.'},
+    {name:'Endgame',emoji:'👑',desc:'Moves 26+',w:egW,l:egL,d:egD,blunders:egAN,brilliants:egAT,
+     tip:egL>egW?'Endgames are costing you points. Study basic King+Pawn endgames.':
+     egW>egL?'Excellent endgame technique!':'Learn Rook endgames — they are the most common.'}
+  ];
+
+  // Phase cards
+  $('phasecards').innerHTML=phases.map(p=>{
+    const wr=pct(p.w,p.l,p.d);
+    const col=wr>=55?'var(--green)':wr>=40?'var(--gold)':'var(--red)';
+    const total2=p.w+p.l+p.d||1;
+    return`<div class="card" style="text-align:center">
+      <div style="font-size:2.5rem;margin-bottom:.4rem">${p.emoji}</div>
+      <div style="font-family:'Bebas Neue';font-size:1.3rem;letter-spacing:.1em;color:var(--gold)">${p.name}</div>
+      <div style="color:var(--text2);font-size:.75rem;margin-bottom:.9rem">${p.desc} · ${total2} games reached</div>
+      <div style="font-family:'Bebas Neue';font-size:2.8rem;color:${col}">${wr}%</div>
+      <div style="color:var(--text2);font-size:.72rem;margin-bottom:.9rem">Win Rate</div>
+      <div style="background:var(--bg3);border-radius:8px;height:8px;overflow:hidden;margin-bottom:.9rem">
+        <div style="height:100%;width:${wr}%;background:${col};border-radius:8px;transition:width 1s ease"></div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap">
+        <span style="background:rgba(0,229,160,.1);color:var(--green);border:1px solid var(--green);border-radius:4px;padding:.15rem .5rem;font-size:.75rem;font-weight:700">✅ ${p.w}W</span>
+        <span style="background:rgba(255,56,96,.1);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:.15rem .5rem;font-size:.75rem;font-weight:700">❌ ${p.l}L</span>
+        <span style="background:rgba(255,184,0,.1);color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:.15rem .5rem;font-size:.75rem;font-weight:700">🤝 ${p.d}D</span>
+      </div>
+      ${p.blunders?`<div style="margin-top:.7rem;padding:.4rem .7rem;background:rgba(255,56,96,.08);border-radius:6px;font-size:.78rem;color:var(--red)">⚠️ ${p.blunders} blunder${p.blunders>1?'s':''} in this phase</div>`:''}
+      ${p.brilliants?`<div style="margin-top:.4rem;padding:.4rem .7rem;background:rgba(0,191,255,.08);border-radius:6px;font-size:.78rem;color:#00BFFF">✨ ${p.brilliants} brilliant move${p.brilliants>1?'s':''}</div>`:''}
+      <div style="margin-top:.9rem;font-size:.8rem;color:var(--text2);line-height:1.5;border-top:1px solid var(--border);padding-top:.8rem;text-align:left">${p.tip}</div>
+    </div>`;
+  }).join('');
+
+  // Weakness detail
+  const worst=phases.slice().sort((a,b)=>pct(a.w,a.l,a.d)-pct(b.w,b.l,b.d))[0];
+  const best=phases.slice().sort((a,b)=>pct(b.w,b.l,b.d)-pct(a.w,a.l,a.d))[0];
+  $('weakbody').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div style="padding:1rem;background:rgba(255,56,96,.06);border:1px solid rgba(255,56,96,.25);border-radius:10px">
+        <div style="font-size:1.5rem;margin-bottom:.3rem">🚨</div>
+        <div style="font-family:'Bebas Neue';color:var(--red);letter-spacing:.08em;font-size:1.1rem">Biggest Weakness</div>
+        <div style="font-size:1.1rem;font-weight:700;margin:.3rem 0">${worst.emoji} ${worst.name}</div>
+        <div style="color:var(--text2);font-size:.82rem;line-height:1.5">${worst.tip}</div>
+      </div>
+      <div style="padding:1rem;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.25);border-radius:10px">
+        <div style="font-size:1.5rem;margin-bottom:.3rem">⭐</div>
+        <div style="font-family:'Bebas Neue';color:var(--green);letter-spacing:.08em;font-size:1.1rem">Strongest Phase</div>
+        <div style="font-size:1.1rem;font-weight:700;margin:.3rem 0">${best.emoji} ${best.name}</div>
+        <div style="color:var(--text2);font-size:.82rem;line-height:1.5">${best.tip}</div>
+      </div>
+    </div>
+    <div style="padding:1rem;background:rgba(255,184,0,.04);border:1px solid var(--border);border-radius:10px">
+      <div style="font-family:'Bebas Neue';color:var(--gold);letter-spacing:.08em;margin-bottom:.6rem">💡 Study Plan for ${user}</div>
+      <ol style="padding-left:1.2rem;color:var(--text2);font-size:.88rem;line-height:2">
+        <li>Do <strong style="color:var(--text)">20 tactical puzzles</strong> daily on Chess.com Puzzle Rush</li>
+        <li>Focus on <strong style="color:var(--text)">${worst.name}</strong> — your weakest phase</li>
+        <li>Review every loss — find the <strong style="color:var(--text)">first mistake</strong> and understand why</li>
+        <li>Play <strong style="color:var(--text)">longer time controls</strong> to practice thinking deeply</li>
+        <li>Study <strong style="color:var(--text)">one opening repertoire</strong> for White and one for Black</li>
+      </ol>
+    </div>`;
+
+  // Opening table
+  const topOpenings=Object.entries(openStats).sort((a,b)=>(b[1].w+b[1].l+b[1].d)-(a[1].w+a[1].l+a[1].d)).slice(0,10);
+  $('opentable').innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:.85rem">
+    <thead><tr style="border-bottom:1px solid var(--border)">
+      <th style="text-align:left;padding:.5rem .75rem;color:var(--text2);font-weight:700">Opening</th>
+      <th style="padding:.5rem;color:var(--green);font-weight:700">W</th>
+      <th style="padding:.5rem;color:var(--red);font-weight:700">L</th>
+      <th style="padding:.5rem;color:var(--gold);font-weight:700">D</th>
+      <th style="padding:.5rem;color:var(--text2);font-weight:700">Win%</th>
+      <th style="padding:.5rem;color:var(--text2);font-weight:700">Rating</th>
+    </tr></thead>
+    <tbody>${topOpenings.map(([name,s])=>{
+      const tot=s.w+s.l+s.d;const wr2=((s.w/tot)*100).toFixed(0);
+      const c=wr2>=55?'var(--green)':wr2>=40?'var(--gold)':'var(--red)';
+      const grade=wr2>=60?'A':wr2>=50?'B':wr2>=40?'C':'D';
+      return`<tr style="border-bottom:1px solid rgba(255,184,0,0.05)">
+        <td style="padding:.5rem .75rem;font-weight:600">${name}</td>
+        <td style="padding:.5rem;text-align:center;color:var(--green)">${s.w}</td>
+        <td style="padding:.5rem;text-align:center;color:var(--red)">${s.l}</td>
+        <td style="padding:.5rem;text-align:center;color:var(--gold)">${s.d}</td>
+        <td style="padding:.5rem;text-align:center;font-weight:700;color:${c}">${wr2}%</td>
+        <td style="padding:.5rem;text-align:center"><span style="background:rgba(255,184,0,.1);color:var(--gold);border-radius:4px;padding:.1rem .45rem;font-weight:800;font-size:.8rem">${grade}</span></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ─── GAME ANALYSIS ───────────────────────────────────────────────────────
+function analyzeGame(idx){
+  const g=games[idx];if(!g)return;
+  tab('analysis',document.querySelectorAll('.ntab')[2]);
+  const h=pgnHeaders(g.pgn);
+  const r=resOf(g),isW=r==='win',isL=r==='loss';
+  const ma=myAcc(g),oa=oppAcc(g);
+  const op2=opp(g),myr=myRating(g);
+  const opening=(h.Opening||h.ECO||'Unknown Opening').split(':')[0].trim();
+  const mv=pgnMoves(g.pgn);
+  const fen=g.fen||'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  const br=mv.filter(m=>m.ann.includes('!!')).length;
+  const go=mv.filter(m=>m.ann==='!').length;
+  const in2=mv.filter(m=>m.ann.includes('!?')).length;
+  const du=mv.filter(m=>m.ann.includes('?!')).length;
+  const mi=mv.filter(m=>m.ann==='?').length;
+  const bl=mv.filter(m=>m.ann.includes('??')).length;
+
+  const annHtml=()=>{
+    const items=[];
+    if(br)items.push(`<div class="qbadge" style="background:rgba(0,191,255,.1);color:#00BFFF;border:1px solid #00BFFF">!! Brilliant: ${br}</div>`);
+    if(go)items.push(`<div class="qbadge" style="background:rgba(0,229,160,.1);color:var(--green);border:1px solid var(--green)">! Good: ${go}</div>`);
+    if(in2)items.push(`<div class="qbadge" style="background:rgba(77,138,240,.1);color:var(--blue);border:1px solid var(--blue)">!? Interesting: ${in2}</div>`);
+    if(du)items.push(`<div class="qbadge" style="background:rgba(255,184,0,.1);color:var(--gold);border:1px solid var(--gold)">?! Dubious: ${du}</div>`);
+    if(mi)items.push(`<div class="qbadge" style="background:rgba(255,165,0,.1);color:orange;border:1px solid orange">? Mistake: ${mi}</div>`);
+    if(bl)items.push(`<div class="qbadge" style="background:rgba(255,56,96,.1);color:var(--red);border:1px solid var(--red)">?? Blunder: ${bl}</div>`);
+    return items.length?items.join(''):'<div style="color:var(--text2);font-size:.8rem">Run analysis on Chess.com to see move annotations</div>';
+  };
+
+  const mvHtml=()=>{
+    if(!mv.length)return'<div style="color:var(--text2)">Moves unavailable</div>';
+    let h2=`<div class="mvgrid"><div style="color:var(--text2);font-size:.7rem;font-weight:700;padding:.3rem .4rem">#</div>
+      <div style="color:var(--text2);font-size:.7rem;font-weight:700;padding:.3rem .5rem">WHITE ♔</div>
+      <div style="color:var(--text2);font-size:.7rem;font-weight:700;padding:.3rem .5rem">BLACK ♚</div>`;
+    for(let i=0;i<mv.length;i+=2){
+      const w=mv[i],b2=mv[i+1];
+      const ac=m=>{if(!m?.ann)return'';if(m.ann.includes('!!'))return'ann-b';if(m.ann==='!')return'ann-g';if(m.ann.includes('??'))return'ann-bl';if(m.ann==='?')return'ann-m';if(m.ann.includes('!?'))return'ann-i';if(m.ann.includes('?!'))return'ann-d';return''};
+      h2+=`<div class="mnum">${Math.floor(i/2)+1}</div>
+        <div class="mitem ${ac(w)}">${w.san}<span style="font-size:.72rem;margin-left:.15rem">${w.ann}</span></div>
+        <div class="mitem ${b2?ac(b2):''}">${b2?b2.san:''}<span style="font-size:.72rem;margin-left:.15rem">${b2?b2.ann:''}</span></div>`;
+    }
+    return h2+'</div>';
+  };
+
+  $('ancon').innerHTML=`<div class="alayout">
+    <div class="bwrap">
+      <div style="margin-bottom:1rem">
+        <div class="ctitle">📋 ${opening}</div>
+        <div class="flex gap8 flex-wrap items-center" style="margin-bottom:.75rem">
+          <span class="accbadge ${isW?'ahi':isL?'alo':'ami'}" style="font-size:.9rem;padding:.3rem .9rem">
+            ${isW?'✅ WIN':isL?'❌ LOSS':'🤝 DRAW'}
+          </span>
+          ${ma?`<span class="accbadge ${accClass(ma)}">You: ${ma.toFixed(1)}%</span>`:''}
+          ${oa?`<span class="accbadge ${accClass(oa)}">Opp: ${oa.toFixed(1)}%</span>`:''}
+          <span style="color:var(--text2);font-size:.8rem">${tc2label(g.time_control)} · ${timeago(g.end_time)}</span>
+        </div>
+      </div>
+      <div class="bfiles">${'abcdefgh'.split('').map(f=>`<div class="flabel">${f}</div>`).join('')}</div>
+      <div class="binner">
+        <div class="branks">${[8,7,6,5,4,3,2,1].map(n=>`<div class="rlabel">${n}</div>`).join('')}</div>
+        <div class="chessboard">${renderBoard(fen)}</div>
+      </div>
+      <div class="pinfo mt12">
+        <div class="flex items-center" style="justify-content:space-between;gap:.5rem">
+          <div><div style="font-weight:700">♚ ${g.black.username}</div><div style="color:var(--text2);font-size:.78rem">${g.black.rating}</div></div>
+          <div style="color:var(--text2);font-weight:700">vs</div>
+          <div style="text-align:right"><div style="font-weight:700">♔ ${g.white.username}</div><div style="color:var(--text2);font-size:.78rem">${g.white.rating}</div></div>
+        </div>
+        <div style="text-align:center;color:var(--gold);font-family:'Bebas Neue';font-size:1.1rem;letter-spacing:.1em;margin-top:.6rem">Result: ${h.Result||'?'}</div>
+      </div>
+      <div class="flex gap8 mt12">
+        <button class="btnpri" style="font-size:.85rem" onclick="coachGame(${idx})">🎯 AI Tips for This Game</button>
+        <a href="${g.url}" target="_blank"><button class="abtn">♟ View on Chess.com</button></a>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="card">
+        <div class="ctitle">📝 Move Quality</div>
+        <div class="qbar">${annHtml()}</div>
+        ${ma?`<div style="margin-top:1rem">
+          <div class="flex items-center" style="justify-content:space-between;margin-bottom:.4rem">
+            <span style="font-size:.82rem;color:var(--text2)">Your Accuracy</span>
+            <span style="font-weight:700;color:${ma>=85?'var(--green)':ma>=62?'var(--gold)':'var(--red)'}">${ma.toFixed(1)}%</span>
+          </div>
+          <div class="accbar"><div class="accfill" style="width:${ma}%;background:${ma>=85?'var(--green)':ma>=62?'var(--gold)':'var(--red)'}"></div></div>
+        </div>`:''}
+        ${oa?`<div style="margin-top:.6rem">
+          <div class="flex items-center" style="justify-content:space-between;margin-bottom:.4rem">
+            <span style="font-size:.82rem;color:var(--text2)">Opponent Accuracy</span>
+            <span style="font-weight:700;color:${oa>=85?'var(--green)':oa>=62?'var(--gold)':'var(--red)'}">${oa.toFixed(1)}%</span>
+          </div>
+          <div class="accbar"><div class="accfill" style="width:${oa}%;background:${oa>=85?'var(--green)':oa>=62?'var(--gold)':'var(--red)'}"></div></div>
+        </div>`:''}
+      </div>
+      <div class="card">
+        <div class="ctitle">♟ All Moves (${mv.length} total)</div>
+        ${mvHtml()}
+      </div>
+    </div>
+  </div>`;
+}
+function coachGame(idx){tab('coach',document.querySelectorAll('.ntab')[3]);setTimeout(()=>getCoach(idx),80)}
+
+// ─── AI COACH ────────────────────────────────────────────────────────────
+function buildPrompt(idx){
+  let W=0,L=0,D=0,aT=0,aN=0;const op={},ow={};
+  games.forEach(g=>{
+    const r=resOf(g);if(r==='win')W++;else if(r==='loss')L++;else D++;
+    const a=myAcc(g);if(a){aT+=a;aN++;}
+    const h=pgnHeaders(g.pgn),o=(h.Opening||h.ECO||'Unknown').split(':')[0].trim().substring(0,28);
+    op[o]=(op[o]||0)+1;ow[o]=(ow[o]||0)+(r==='win'?1:0);
+  });
+  const T=games.length,avgA=aN?(aT/aN).toFixed(1):'unknown',wr=((W/T)*100).toFixed(0);
+  const tops=Object.entries(op).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`${k} (${v}g, ${ow[k]}w)`).join('; ');
+
+  let specific='';
+  if(idx!==undefined&&games[idx]){
+    const g=games[idx];const h=pgnHeaders(g.pgn);const r=resOf(g);const a=myAcc(g);
+    specific=`\nSPECIFIC GAME: Opening=${h.Opening||h.ECO||'Unknown'}, Result=${r}, MyAccuracy=${a?a.toFixed(1)+'%':'N/A'}, TimeControl=${tc2label(g.time_control)}.`;
+  }
+
+  return`Chess.com player: "${user}"
+Stats (last month): ${T} games, ${W}W/${L}L/${D}D (${wr}% win rate), avg accuracy: ${avgA}%
+Top openings: ${tops}${specific}
+
+You are Coach Magnus — a brutally honest elite chess coach. Give EXACTLY 5 numbered improvement tips. Each tip: 2-3 sentences, specific chess terminology, actionable. Be direct like a drill sergeant. Focus on biggest weaknesses. After the 5 tips, add a section "STRATEGIES & TRICKS" with 3 advanced techniques they should study (e.g., specific tactics, endgame concepts, opening traps). Format the strategies section clearly.`;
+}
+
+async function getCoach(idx){
+  const btn=$('coachBtn');
+  btn.disabled=true;btn.textContent='⏳ Analysing...';
+  $('ctcard').innerHTML=`<div class="thinking"><div>🧠 Coach Magnus is studying your games</div><div class="tdots"><span></span><span></span><span></span></div></div>`;
+  $('stratCard').style.display='none';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:buildPrompt(idx)}]})});
+    const data=await res.json();
+    const text=data.content?.[0]?.text||'';
+    coachText=text;
+    // Split into tips and strategies
+    const stratIdx=text.indexOf('STRATEGIES');
+    const tipsPart=stratIdx>-1?text.substring(0,stratIdx):text;
+    const stratPart=stratIdx>-1?text.substring(stratIdx):'';
+    // Parse tips
+    const tipRe=/\d+[\.\)]\s*([^\n]+(?:\n(?!\d+[\.\)]).*)*)/g;
+    const tips=[];let m;
+    while((m=tipRe.exec(tipsPart))!==null)tips.push(m[1].trim().replace(/\n/g,' '));
+    if(tips.length){
+      $('ctcard').innerHTML=`<div class="ctitle">🎯 Coach Magnus's Analysis</div>
+        <ul class="tips-list">${tips.map((t,i)=>`<li class="tip-item" style="animation-delay:${i*.1}s"><div class="tnum">${i+1}</div><div class="ttxt">${t}</div></li>`).join('')}</ul>`;
+    }else{
+      $('ctcard').innerHTML=`<div class="ctitle">🎯 Coach Magnus's Analysis</div><div style="line-height:1.7;font-size:.92rem;white-space:pre-wrap">${tipsPart}</div>`;
+    }
+    if(stratPart){
+      $('stratCard').style.display='block';
+      $('stratContent').innerHTML=`<div style="line-height:1.75;font-size:.92rem;color:var(--text2);white-space:pre-wrap">${stratPart.replace(/STRATEGIES & TRICKS|STRATEGIES AND TRICKS|STRATEGIES/,'').trim()}</div>`;
+    }
+    $('speakBtn').style.display='flex';$('stopBtn').style.display='none';
+  }catch(e){
+    $('ctcard').innerHTML=`<div style="color:var(--red);padding:1rem">❌ ${e.message}<br><br><span style="color:var(--text2);font-size:.85rem">Make sure you're using this on Claude.ai for the AI coaching feature.</span></div>`;
+  }
+  btn.disabled=false;btn.textContent='🎯 Refresh Analysis';
+}
+
+// ─── TTS ─────────────────────────────────────────────────────────────────
+let ttsChunks=[],ttsIdx=0,ttsRunning=false;
+
+function pickVoice(){
+  const vs=speechSynthesis.getVoices();
+  if(!vs.length)return null;
+  return vs.find(v=>v.name.match(/david|james|mark|alex|daniel|google uk english male|microsoft david|microsoft james/i))
+    ||vs.find(v=>v.lang==='en-US'&&!v.name.toLowerCase().includes('female')&&!v.name.toLowerCase().includes('zira')&&!v.name.toLowerCase().includes('samantha'))
+    ||vs.find(v=>v.lang.startsWith('en-'))
+    ||vs[0];
+}
+
+function chunkText(t,max=180){
+  const sents=t.match(/[^.!?\n]+[.!?\n]*/g)||[t];
+  const chunks=[];let cur='';
+  sents.forEach(s=>{if((cur+s).length>max&&cur){chunks.push(cur.trim());cur=s;}else cur+=s;});
+  if(cur.trim())chunks.push(cur.trim());
+  return chunks;
+}
+
+function speakChunk(){
+  if(ttsIdx>=ttsChunks.length||!ttsRunning){stopSpeak();return;}
+  const u=new SpeechSynthesisUtterance(ttsChunks[ttsIdx++]);
+  const v=pickVoice();if(v)u.voice=v;
+  u.pitch=0.88;u.rate=0.92;u.volume=1;
+  u.onend=()=>{if(ttsRunning)speakChunk();};
+  u.onerror=e=>{if(e.error!=='interrupted'&&ttsRunning)speakChunk();};
+  speechSynthesis.speak(u);
+}
+
+function speak(){
+  if(!coachText){toast('No coaching text yet — click Analyse My Games first!');return;}
+  if(!('speechSynthesis' in window)){toast('Your browser does not support voice. Try Chrome or Edge.');return;}
+  stopSpeak();
+  const ready=()=>{
+    ttsChunks=chunkText(coachText);ttsIdx=0;ttsRunning=true;
+    $('wave').classList.add('on');$('stopBtn').style.display='flex';$('speakBtn').style.display='none';
+    speakChunk();
+  };
+  const vs=speechSynthesis.getVoices();
+  if(vs.length>0){ready();}
+  else{speechSynthesis.onvoiceschanged=()=>{speechSynthesis.onvoiceschanged=null;ready();};
+    setTimeout(ready,800);}
+}
+
+function stopSpeak(){
+  ttsRunning=false;ttsChunks=[];ttsIdx=0;
+  speechSynthesis.cancel();
+  $('wave').classList.remove('on');
+  $('stopBtn').style.display='none';
+  $('speakBtn').style.display='flex';$('stopBtn').style.display='none';
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  $('uinp').addEventListener('keypress',e=>{if(e.key==='Enter')go()});
+  if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+  // auto-show mobile hint if on phone
+  if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)){
+    $('mobilehint').style.display='block';
+  }
+});
+</script>
+</body>
+</html>
